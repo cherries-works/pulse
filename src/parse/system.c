@@ -58,7 +58,7 @@ System getSystem(
         .temp = temp
     };
 
-    system.process_count = getProcesses(cwinfo, system.processes, cwargs);
+    system.process_count = getProcesses(cwinfo, cwargs, system.processes, cwargs.processes);
 
     return system;
 }

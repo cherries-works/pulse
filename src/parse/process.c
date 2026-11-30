@@ -11,8 +11,9 @@
 
 uint16_t getProcesses(
     CWInfo cwinfo,
-    Process processes[],
-    CWArgs cwargs
+    CWArgs cwargs,
+    Process *processes,
+    size_t processes_size
 ) {
     size_t processes_buffer_size = BUFFER_ONE_KB * 8;
     char processes_buffer[processes_buffer_size];
@@ -101,7 +102,7 @@ uint16_t getProcesses(
             proc_name[name_size - 1] = '\0';
         }
 
-        for(uint8_t i = 0; i < cwargs.processes; i++) {
+        for(uint8_t i = 0; i < processes_size; i++) {
             bool t = processes[i].ram < proc_ram;
             if(cwargs.sort == CPU) t = processes[i].cpu < proc_cpu;
 

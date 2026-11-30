@@ -144,7 +144,7 @@ extern IP parseIp(char *hostname);
 extern uint64_t parseMemoryKey(char *buffer, char *target_key);
 extern uint64_t parseUptime(size_t size, char *buffer);
 extern uint16_t parseTemp();
-extern uint16_t getProcesses(CWInfo cwinfo, Process processes[], CWArgs args);
+extern uint16_t getProcesses(CWInfo cwinfo, CWArgs args, Process *processes, size_t processes_size);
 extern int getProcess(CWInfo cwinfo, Process *process, pid_t pid);
 
 extern float parseCpuUsage(Cpu snapshot2, Cpu snapshot1);
