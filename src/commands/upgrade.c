@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <inttypes.h>
 #include <string.h>
 #include <curl/curl.h>
@@ -82,4 +83,13 @@ void upgrade(CWArgs cwargs) {
         printf("Already on the latest version.\n");
         return;
     }
+
+    printf("Not on the latest version.\nPlanning upgrade.\n\n");
+    printf("Executing:\n   $ /usr/bin/curl -fsSL https://cherries.works/install/pulse.sh | sh\n\n");
+
+    char *cmd = "/usr/bin/curl -fsSL https://cherries.works/install/pulse.sh | sh";
+    int result = system(cmd);
+    if(result < 0) return;
+
+    return;
 }
