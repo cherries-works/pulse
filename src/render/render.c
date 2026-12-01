@@ -290,6 +290,12 @@ void renderInfo(
     );
 
     printf(
+        "│ %-15s %51ld GB  │\n",
+        "DISK",
+        (system.disk.total) / 1024 / 1024 / 1024
+    );
+
+    printf(
         "│ %-15s %54s  │\n",
         "CPU",
         info.cpu_model
