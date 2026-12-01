@@ -1,0 +1,207 @@
+@import url('https://fonts.googleapis.com/css2?family=Bitcount+Grid+Single:wght@100..900&family=Fredoka:wght@300..700&display=swap');
+
+body {
+    margin: 0;
+    height: 100dvh;
+}
+
+* {
+    margin: 0;
+}
+
+.hero {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    height: fit-content;
+    padding-bottom: 2rem;
+    box-sizing: border-box;
+}
+
+.header {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    padding: 1rem;
+    margin: 1rem;
+}
+
+.header .title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    width: fit-content;
+}
+
+.header .title img {
+    width: 3rem;
+    height: 3rem;
+}
+
+.header .title p {
+    font-size: 1.5rem;
+    margin: 0;
+}
+
+.header .name {
+    position: absolute;
+    left: 0; 
+    right: 0; 
+    margin-inline: auto; 
+    width: fit-content;
+}
+
+.header .name p {
+    font-size: 2rem;
+}
+
+.header .status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.header .status p {
+    font-family: "Bitcount Grid Single", sans-serif;
+    font-size: 1rem;
+}
+
+.top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 2rem;
+    gap: 1rem;
+    box-sizing: border-box;
+}
+
+.monitor_wrapper {
+    position: relative;
+    display: block;
+    width: calc(100% - 2rem);
+    height: calc(100% - 2rem);
+    margin: 1rem;
+}
+
+.monitor {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: fit-content;
+    padding: 1rem;
+    box-sizing: border-box;
+    gap: 2rem;
+}
+
+.monitor > section {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    padding-bottom: 1rem;
+    justify-content: space-between;
+}
+
+.monitor > section:last-child {
+    border-bottom: 0;
+}
+
+.monitor > section > section {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 3rem;
+    flex: 1;
+    border-top: 0;
+    border-bottom: 0;
+    border-right: 0;
+}
+
+.monitor > section > section:first-child {
+    border-left: 0;
+}
+
+.monitor > section > section > .title {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.monitor > section > section > .title > p {
+    font-size: 1.7rem;
+}
+
+.monitor > section > section > .title > h1 {
+    font-size: 3rem;
+}
+
+.monitor > section > section > .data {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.monitor > section > section > .data > p {
+    font-size: 1.3rem;
+}
+
+.monitor > section > section > .data > .load {
+    display: flex;
+    justify-content: space-between;
+    width: 50%;
+}
+
+.monitor > section > section > .data > .load > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.monitor > section > section > .data > .processes {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 1rem 0;
+}
+
+.monitor > section > section > .data > .processes > .process {
+    display: flex;
+    flex-direction: row;
+    gap: 3rem;
+}
+
+.monitor > section > section > .data > .processes > .process > p {
+    font-size: 1.5rem;
+    width: 15rem;
+}
+
+.monitor > section > section > .data > .process_keys {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    gap: 3rem;
+    padding: 1rem 0;
+}
+
+.monitor > section > section > .data > .process_keys > p {
+    font-size: 1.5rem;
+    width: 15rem;
+}
+
+.graphs_wrapper {
+    display: flex;
+    padding: 1rem;
+    gap: 2rem;
+    justify-content: space-between;
+}
+
+cw-chart {
+    padding: 1rem;
+    display: block;
+    width: 500px;
+    height: 500px;
+}

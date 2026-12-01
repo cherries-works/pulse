@@ -25,6 +25,7 @@ STATIC_ROUTE(indexStyle, "./src/app/static/css/style.css");
 STATIC_ROUTE(indexStyle2, "./src/app/static/css/style2.css");
 STATIC_ROUTE(indexStyle3, "./src/app/static/css/style3.css");
 STATIC_ROUTE(indexMediaQuery, "./src/app/static/css/media.css");
+STATIC_ROUTE(indexMainCss, "./src/app/static/css/main.css");
 STATIC_ROUTE(indexJs, "./src/app/static/js/script.js");
 STATIC_ROUTE(indexCwCharts, "./src/app/static/js/cw.charts.js");
 STATIC_ROUTE(indexFavicon, "./src/app/static/assets/favicon.png");
@@ -447,6 +448,7 @@ void initRoutes(RouteHandler *rh) {
     route("/css/style2.css", indexStyle2, GET, rh);
     route("/css/style3.css", indexStyle3, GET, rh);
     route("/css/media.css", indexMediaQuery, GET, rh);
+    route("/css/main.css", indexMainCss, GET, rh);
     route("/js/script.js", indexJs, GET, rh);
     route("/js/cw.charts.js", indexCwCharts, GET, rh);
     route("/assets/favicon.png", indexFavicon, GET, rh);
