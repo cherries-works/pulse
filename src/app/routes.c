@@ -128,6 +128,31 @@ JSON_ROUTE(APIMetrics, {
 
     json_len += (size_t)snprintf(json + json_len, sizeof(json) - json_len,
         "],"
+        "\"containers\":["
+    );
+
+    for (uint16_t i = 0; i < snapshot.containers_count; i++) {
+        if (i != 0) {
+            json_len += (size_t)snprintf(json + json_len, sizeof(json) - json_len, ",");
+        }
+
+        char name[sizeof(snapshot.containers[i].process.name) * 6];
+        escapeJson(snapshot.containers[i].process.name, name, sizeof(name));
+
+        json_len += (size_t)snprintf(json + json_len, sizeof(json) - json_len,
+            "{\"is_root\":%d,\"runtime\":%d,\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"name\":\"%s\"}",
+            snapshot.containers[i].root,
+            snapshot.containers[i].runtime,
+
+            snapshot.containers[i].process.pid,
+            snapshot.containers[i].process.ram,
+            snapshot.containers[i].process.cpu,
+            name
+        );
+    }
+
+    json_len += (size_t)snprintf(json + json_len, sizeof(json) - json_len,
+        "],"
         "\"uptime\":%" PRIu64 ","
         "\"temp\":%d"
         "}",
