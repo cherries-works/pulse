@@ -101,6 +101,26 @@ void writeHistoryS(System system, CWInfo cwinfo) {
         fwrite(buffer, strlen(buffer), 1, f);
     }
 
+    for (uint16_t i = 0; i < system.containers_count; i++) {
+        snprintf(buffer, buffer_size, "%d\n", system.containers[i].root);
+        fwrite(buffer, strlen(buffer), 1, f);
+
+        snprintf(buffer, buffer_size, "%d\n", system.containers[i].runtime);
+        fwrite(buffer, strlen(buffer), 1, f);
+
+        snprintf(buffer, buffer_size, "%s\n", system.containers[i].process.name);
+        fwrite(buffer, strlen(buffer), 1, f);
+
+        snprintf(buffer, buffer_size, "%" PRIu64 "\n", system.containers[i].process.cpu);
+        fwrite(buffer, strlen(buffer), 1, f);
+
+        snprintf(buffer, buffer_size, "%d\n", system.containers[i].process.pid);
+        fwrite(buffer, strlen(buffer), 1, f);
+
+        snprintf(buffer, buffer_size, "%" PRIu64 "\n", system.containers[i].process.ram);
+        fwrite(buffer, strlen(buffer), 1, f);
+    }
+
     snprintf(buffer, buffer_size, "%" PRIu64 "\n", system.uptime);
     fwrite(buffer, strlen(buffer), 1, f);
 
