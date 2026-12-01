@@ -52,13 +52,17 @@ System getSystem(
         .network = network,
         
         .processes = {},
-        .processes_count = cwargs.processes,
+        .processes_count = cwargs.processes_count,
+
+        .containers = {},
+        .containers_count = cwargs.containers_count,
 
         .uptime = uptime,
         .temp = temp
     };
 
-    system.process_count = getProcesses(cwinfo, cwargs, system.processes, cwargs.processes);
+    system.process_count = getProcesses(cwinfo, cwargs, system.processes, cwargs.processes_count);
+    system.container_count = getContainers(cwinfo, cwargs, system.containers, cwargs.containers_count);
 
     return system;
 }

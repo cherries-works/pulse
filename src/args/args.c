@@ -47,7 +47,8 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
             .load = true,
             .network = true,
             .processes = true,
-            .resources = true
+            .resources = true,
+            .containers = true
         },
 
         .sleep = 1,
@@ -55,7 +56,8 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
         .history_snapshot_interval = 2,
 
         .port = 8383,
-        .processes = 3,
+        .processes_count = 3,
+        .containers_count = 3,
         
         .pid = -1,
         .name = "",
@@ -191,7 +193,18 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
             } else if(p.command == TOP) {
                 if(processes <= 0 || processes > 100) continue;
             }
-            p.processes = processes;
+            p.processes_count = processes;
+        }
+
+        if(strcmp(arg, "--containers") == 0) {
+            if(i == argc - 1) continue;
+            uint8_t containers = (uint8_t)atoi(argv[i + 1]);
+            if(p.command == MONITOR) {
+                if(containers <= 0 || containers > 10) continue;
+            } else if(p.command == TOP) {
+                if(containers <= 0 || containers > 100) continue;
+            }
+            p.containers_count = containers;
         }
 
         if(strcmp(arg, "--pid") == 0) {

@@ -39,6 +39,7 @@ typedef struct {
     bool network;
     bool io;
     bool processes;
+    bool containers;
 } Display;
 
 typedef struct {
@@ -63,7 +64,9 @@ typedef struct {
 
     uint8_t style; // for the MONITOR command (1/2/3)
 
-    uint8_t processes; // for the MONITOR / TOP command
+    uint8_t processes_count; // for the MONITOR / TOP command
+    uint8_t containers_count; // for the MONITOR / TOP command
+
     uint16_t port; // for the MONITOR command
     float sleep; // for the MONITOR command
     float history_snapshot_interval; // for the MONITOR command

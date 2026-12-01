@@ -99,7 +99,23 @@ typedef struct {
     IP ip;
 } Info;
 
+typedef enum {
+    R_DOCKER,
+    R_PODMAN,
+    R_SYSTEMD,
+    R_K8S,
+    R_LXC,
+    R_OTHER
+} Runtime;
+
+typedef struct {
+    bool root;
+    Process process;
+    Runtime runtime;
+} Container;
+
 #define MAX_PROCESSES 100
+#define MAX_CONTAINERS 10
 
 typedef struct {
     Cpu cpu;
@@ -111,7 +127,13 @@ typedef struct {
 
     Process processes[MAX_PROCESSES];
     uint16_t processes_count;
+
+    Container containers[MAX_CONTAINERS];
+    uint16_t containers_count;
+
+
     uint16_t process_count;
+    uint16_t container_count;
 
     uint64_t uptime;
     uint16_t temp;
@@ -145,6 +167,7 @@ extern uint64_t parseMemoryKey(char *buffer, char *target_key);
 extern uint64_t parseUptime(size_t size, char *buffer);
 extern uint16_t parseTemp();
 extern uint16_t getProcesses(CWInfo cwinfo, CWArgs args, Process *processes, size_t processes_size);
+extern uint16_t getContainers(CWInfo cwinfo, CWArgs cwargs, Container *containers, size_t containers_size);
 extern int getProcess(CWInfo cwinfo, Process *process, pid_t pid);
 
 extern float parseCpuUsage(Cpu snapshot2, Cpu snapshot1);

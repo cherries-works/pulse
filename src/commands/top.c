@@ -37,7 +37,7 @@ void top(CWArgs cwargs, CWInfo cwinfo) {
             time(NULL)
         );
 
-        for(uint8_t i = 0; i < cwargs.processes; i++) {
+        for(uint8_t i = 0; i < cwargs.processes_count; i++) {
             if(i != 0) {
                 top_json_len += (size_t)snprintf(top_json + top_json_len, sizeof(top_json) - top_json_len, ",");
             }
@@ -62,7 +62,7 @@ void top(CWArgs cwargs, CWInfo cwinfo) {
 
     printf("%s%sCherries Pulse%s ───────────────────────────────────────────────────────────┐\n", BOLD, RED, RESET);
     printf("┌── PROCESSES ────────────────────────────────────────────────────────────┐\n");
-    for(uint8_t i = 0; i < cwargs.processes; i++) {
+    for(uint8_t i = 0; i < cwargs.processes_count; i++) {
         Process process = system.processes[i];
         printProcess(process, system);
     }
