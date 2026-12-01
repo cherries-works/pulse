@@ -55,6 +55,31 @@ const createProcess = (process, _cpu) => {
     return p
 }
 
+const containers = document.querySelector(".containers")
+const createContainer = (container, _cpu) => {
+    const c = document.createElement("div")
+    c.className = "container"
+
+    const pid = document.createElement("p")
+    pid.textContent = `(${container.pid})`
+
+    const cpu = document.createElement("p")
+    cpu.textContent = `${((container.cpu / _cpu.total) * 100).toFixed(2)}%`
+
+    const ram = document.createElement("p")
+    ram.textContent = `${(container.ram / 1024).toFixed(2)}MB`
+
+    const name = document.createElement("p")
+    name.textContent = container.name
+
+    c.append(pid)
+    c.append(cpu)
+    c.append(ram)
+    c.append(name)
+    
+    return c
+}
+
 
 let previousSnapshot = null;
 const updateSystem = async () => {
@@ -68,6 +93,7 @@ const updateSystem = async () => {
     const _network = json.network
     const _load = json.load
     const _processes = json.processes
+    const _containers = json.containers
     const _temp = json.temp
 
     const parsed_cpu_usage = parseCpuUsage(_cpu, previousSnapshot?.cpu);
@@ -108,6 +134,11 @@ const updateSystem = async () => {
     processes.innerHTML = ""
     for(let process of _processes) {
         processes.append(createProcess(process, _cpu))
+    }
+
+    containers.innerHTML = ""
+    for(let container of _containers) {
+        containers.append(createContainer(container, _cpu))
     }
 
     previousSnapshot = json

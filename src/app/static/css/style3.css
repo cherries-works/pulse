@@ -123,11 +123,13 @@ body {
     color: var(--dark-gray);
 }
 
-.monitor > section > section > .data > .process_keys {
+.monitor > section > section > .data > .process_keys,
+.monitor > section > section > .data > .container_keys {
     border-bottom: 1px solid var(--gray);
 }
 
-.monitor > section > section > .data > .process_keys > p {
+.monitor > section > section > .data > .process_keys > p,
+.monitor > section > section > .data > .container_keys > p {
     color: var(--red);
     text-transform: uppercase;
     letter-spacing: 0.1rem;
