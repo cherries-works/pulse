@@ -103,6 +103,32 @@ void printProcess(
     );
 }
 
+char *runtimes[] = {
+    "DOCKER",
+    "PODMAN",
+    "SYSTEMD",
+    "K8S",
+    "LXC",
+    "OTHER"
+};
+
+void printContainer(
+    Container container,
+    System system
+) {
+    printf(
+        "│ (%-6d) [%-8s] [%-8s] %-15s RAM %8.2f MB %4s CPU %5.2f%%  │\n",
+        container.process.pid,
+        container.root ? "is root" : "not root",
+        runtimes[container.runtime],
+
+        container.process.name,
+        ((float)container.process.ram) / 1024.0f,
+        "",
+        ((float)container.process.cpu / (float)system.cpu.total) * 100
+    );
+}
+
 char *statuses[] = {
     "RUNNING",
     "SLEEPING",
@@ -196,11 +222,27 @@ void renderSnapshot(
     if(cwargs.display.processes) {
         printf("┌── PROCESSES ────────────────────────────────────────────────────────────┐\n");
         printf("│ Running processes: %-52u │\n", system.process_count);
-        for(uint8_t i = 0; i < cwargs.processes; i++) {
-            Process process = system.processes[i];
-            printProcess(process, system);
+        uint16_t c = system.process_count < cwargs.processes_count ? system.process_count : cwargs.processes_count;
+        if(c != 0) {
+            for(uint8_t i = 0; i < c; i++) {
+                Process process = system.processes[i];
+                printProcess(process, system);
+            }
         }
         printf("└─────────────────────────────────────────────────────────────────────────┘\n");
+    }
+
+    if(cwargs.display.containers) {
+        printf("┌── CONTAINERS ───────────────────────────────────────────────────────────────────┐\n");
+        printf("│ Running containers: %-59u │\n", system.container_count);
+        uint16_t c = system.container_count < cwargs.containers_count ? system.container_count : cwargs.containers_count;
+        if(c != 0) {
+            for(uint8_t i = 0; i < c; i++) {
+                Container container = system.containers[i];
+                printContainer(container, system);
+            }
+        }
+        printf("└─────────────────────────────────────────────────────────────────────────────────┘\n");
     }
 }
 
