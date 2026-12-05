@@ -21,6 +21,7 @@ required_src = \
 	$(EXIT_NEST)/src/parse/load.c \
 	$(EXIT_NEST)/src/parse/network.c \
 	$(EXIT_NEST)/src/parse/process.c \
+	$(EXIT_NEST)/src/parse/uptime.c \
 	$(EXIT_NEST)/src/log/log.c \
 	$(EXIT_NEST)/src/log/end.c \
 	$(EXIT_NEST)/src/utils/file.c \
