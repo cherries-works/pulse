@@ -4,7 +4,7 @@ Lightweight Linux system monitoring, written in C.
 
 A fast, simple, and efficient monitoring system that just works.
 
-[Features](#features) · [Install](#installation) · [API](#api) · [Contributing](#contributing)
+[Features](#features) · [Install](#installation) · [Remote](#remote-monitoring) · [API](#api) · [Contributing](#contributing)
 
 ---
 
@@ -20,11 +20,12 @@ It reads everything from `/proc` and `/sys`, so there is nothing to install next
 1. [Features](#features)
 2. [Installation](#installation)
 3. [Running](#running)
-4. [API](#api)
-5. [Contributing](#contributing)
-6. [Philosophy](#philosophy)
-7. [Roadmap](#roadmap)
-8. [License](#license)
+4. [Remote monitoring](#remote-monitoring)
+5. [API](#api)
+6. [Contributing](#contributing)
+7. [Philosophy](#philosophy)
+8. [Roadmap](#roadmap)
+9. [License](#license)
 
 ## Features
 
@@ -39,6 +40,7 @@ It reads everything from `/proc` and `/sys`, so there is nothing to install next
 - Built-in web dashboard
 - Historical metrics with graphs
 - JSON API for everything the dashboard shows
+- Hub that sshes into servers, starts Pulse there and watches them
 
 ## Installation
 
@@ -75,6 +77,55 @@ http://localhost:8383
 ```
 
 The port can be changed with `--port [number]`.
+
+## Remote monitoring
+
+Pulse can act as a hub: one machine watches any number of remote servers over ssh. The hub logs into each node with saved ssh credentials, starts Pulse there if it is not running yet, and then polls its API for metrics — nothing to set up on the server besides having Pulse installed.
+
+### Add nodes
+
+On the watcher machine, save each node with its ssh login:
+
+```bash
+$ pulse remote --add 192.168.1.10 --username mert --password secret
+```
+
+Nodes are stored in `~/.cherries-works/pulse/hub.toml` (created with `0600` permissions, passwords in plain text). Repeat `--add` for as many nodes as you want.
+
+### Watch
+
+With nodes saved, `pulse remote` alone is the watcher:
+
+```bash
+$ pulse remote
+[192.168.1.10:8383] cherries  cpu  12.4%  ram  45.6%  load 0.42
+[192.168.1.11:8383] kernel    cpu   3.1%  ram  71.2%  load 0.18
+```
+
+When a node's API is not reachable, the hub connects over ssh (using `sshpass` and `ssh`) and runs `pulse monitor --web --headless` on the node in the background, then keeps polling. Unreachable nodes are shown as `offline` and keep being retried.
+
+You can also watch a single node without saving it:
+
+```bash
+$ pulse remote 192.168.1.10 --username mert --password secret
+```
+
+### Managing nodes
+
+```bash
+$ pulse remote --list              # list saved nodes
+$ pulse remote --remove 192.168.1.10
+```
+
+### Options
+
+```bash
+$ pulse remote --add 192.168.1.10 --ssh-port 2222   # node's sshd port (default: 22)
+$ pulse remote --add 192.168.1.10 --port 9000       # node's API port (default: 8383)
+$ pulse remote --sleep 5                            # seconds between updates (default: 1)
+```
+
+Note: the hub talks to the node's API port directly, so the node's API port must be reachable from the watcher (only the bootstrap happens over ssh). The API port is not opened through an ssh tunnel yet.
 
 ## API
 
@@ -179,7 +230,8 @@ See [PHILOSOPHY.md](docs/PHILOSOPHY.md) for more information.
 
 ## Roadmap
 
-- Remote monitoring (`pulse remote`)
+- Hub dashboard showing all nodes in the web UI
+- Tunnel node traffic through ssh (watch nodes behind firewalls)
 - Broader Notifications
 - Official packaging
 - Docker Build
