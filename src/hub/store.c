@@ -2,12 +2,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
-#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include "hub.h"
 #include "utils.h"
 
-// trim() only strips leading whitespace, this also strips the tail
 static void hubTrim(char *s) {
     trim(s);
 
@@ -17,7 +17,6 @@ static void hubTrim(char *s) {
     }
 }
 
-// strips surrounding whitespace and quotes from a toml value, in place
 char *hubValue(char *value) {
     hubTrim(value);
 
@@ -27,7 +26,41 @@ char *hubValue(char *value) {
         value++;
     }
 
+    char *src = value;
+    char *dst = value;
+    while(*src != '\0') {
+        if(*src == '\\' && src[1] != '\0') {
+            src++;
+            switch(*src) {
+                case 'n': *dst++ = '\n'; break;
+                case 'r': *dst++ = '\r'; break;
+                case 't': *dst++ = '\t'; break;
+                default:  *dst++ = *src;  break;
+            }
+        } else {
+            *dst++ = *src;
+        }
+        src++;
+    }
+    *dst = '\0';
+
     return value;
+}
+
+static void hubWriteEscaped(
+    FILE *file,
+    const char *s
+) {
+    for(const char *p = s; *p != '\0'; p++) {
+        switch(*p) {
+            case '"':  fputs("\\\"", file); break;
+            case '\\': fputs("\\\\", file); break;
+            case '\n': fputs("\\n", file);  break;
+            case '\r': fputs("\\r", file);  break;
+            case '\t': fputs("\\t", file);  break;
+            default:   fputc(*p, file);      break;
+        }
+    }
 }
 
 void hubPath(
@@ -55,8 +88,10 @@ void loadHub(
         .ip = {0},
         .port = 8383,
         .ssh_port = 22,
+        .auth = HUB_AUTH_NONE,
         .username = {0},
-        .password = {0}
+        .password = {0},
+        .key_path = {0}
     };
     bool in_node = false;
 
@@ -70,10 +105,11 @@ void loadHub(
         if(line_len > 0 && line[line_len - 1] == '\r') line[line_len - 1] = '\0';
 
         if(strcmp(line, "[[nodes]]") == 0) {
-            if(in_node) appendNode(hub, node.ip, node.port, node.ssh_port, node.username, node.password);
+            if(in_node) appendNode(hub, node.ip, node.port, node.ssh_port, node.auth, node.username, node.password, node.key_path);
             memset(&node, 0, sizeof(node));
             node.port = 8383;
             node.ssh_port = 22;
+            node.auth = HUB_AUTH_NONE;
             in_node = true;
         } else if(in_node) {
             char *eq = strchr(line, '=');
@@ -95,6 +131,10 @@ void loadHub(
                     snprintf(node.username, sizeof(node.username), "%s", value);
                 } else if(strcmp(key, "password") == 0) {
                     snprintf(node.password, sizeof(node.password), "%s", value);
+                } else if(strcmp(key, "auth") == 0) {
+                    node.auth = hubAuthFromName(value);
+                } else if(strcmp(key, "key_path") == 0) {
+                    snprintf(node.key_path, sizeof(node.key_path), "%s", value);
                 }
             }
         }
@@ -103,7 +143,13 @@ void loadHub(
         line = newline + 1;
     }
 
-    if(in_node) appendNode(hub, node.ip, node.port, node.ssh_port, node.username, node.password);
+    if(in_node) {
+        if(node.auth == HUB_AUTH_NONE) {
+            if(node.key_path[0] != '\0') node.auth = HUB_AUTH_KEY;
+            else if(node.password[0] != '\0') node.auth = HUB_AUTH_PASSWORD;
+        }
+        appendNode(hub, node.ip, node.port, node.ssh_port, node.auth, node.username, node.password, node.key_path);
+    }
 }
 
 void saveHub(
@@ -113,8 +159,18 @@ void saveHub(
     char path[BUFFER_ONE_KB];
     hubPath(cwinfo, path, sizeof(path));
 
-    FILE *file = fopen(path, "w");
-    if(file == NULL) return;
+    char tmp_path[BUFFER_ONE_KB];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", path);
+
+    int fd = open(tmp_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if(fd < 0) return;
+
+    FILE *file = fdopen(fd, "w");
+    if(file == NULL) {
+        close(fd);
+        unlink(tmp_path);
+        return;
+    }
 
     for(uint16_t i = 0; i < hub->current_node_count; i++) {
         Node node = hub->nodes[i];
@@ -125,18 +181,36 @@ void saveHub(
             "ip = \"%s\"\n"
             "port = %" PRIu16 "\n"
             "ssh_port = %" PRIu16 "\n"
-            "username = \"%s\"\n"
-            "password = \"%s\"\n\n",
+            "auth = \"%s\"\n"
+            "username = \"",
             node.ip,
             node.port,
             node.ssh_port,
-            node.username,
-            node.password
+            hubAuthName(node.auth)
         );
+        hubWriteEscaped(file, node.username);
+        fputs("\"\n" "password = \"", file);
+        hubWriteEscaped(file, node.password);
+        fputs("\"\n" "key_path = \"", file);
+        hubWriteEscaped(file, node.key_path);
+        fputs("\"\n\n", file);
+    }
+
+    if(fflush(file) != 0) {
+        fclose(file);
+        unlink(tmp_path);
+        return;
+    }
+
+    if(fsync(fileno(file)) != 0) {
+        fclose(file);
+        unlink(tmp_path);
+        return;
     }
 
     fclose(file);
 
-    // credentials are stored in plain text, keep the file private
-    chmod(path, 0600);
+    if(rename(tmp_path, path) != 0) {
+        unlink(tmp_path);
+    }
 }

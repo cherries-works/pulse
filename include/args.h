@@ -81,6 +81,7 @@ typedef struct {
     char host[64]; // for the REMOTE command
     char username[HUB_CREDENTIAL_LENGTH]; // for the REMOTE command
     char password[HUB_CREDENTIAL_LENGTH]; // for the REMOTE command
+    char key_path[HUB_CREDENTIAL_LENGTH]; // for the REMOTE command, ssh key auth
     char name[256]; // for the PROCESS / WATCH command
 
     Prune prune; // for the PRUNE command

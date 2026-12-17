@@ -80,11 +80,10 @@ CWInfo setup() {
     }
 
     snprintf(path, BUFFER_ONE_KB, "%s/hub", cwinfo.pulse);
-    strcpy(cwinfo.log, path);
 
     dir = opendir(path);
     if(!dir) {
-        mkdir(path, 0755);
+        mkdir(path, 0700);
     } else {
         closedir(dir);
     }

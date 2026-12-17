@@ -69,7 +69,8 @@ void help(CWInfo cwinfo) {
     printf("     %s%-20s %-20s%s\n", DIM, "--add <ip>", "Saves a node to ~/.cherries-works/pulse/hub.toml.", RESET);
     printf("     %s%-20s %-20s%s\n", DIM, "--remove <ip>", "Removes a saved node from the hub.", RESET);
     printf("     %s%-20s %-20s%s\n", DIM, "--list", "Lists all saved nodes.", RESET);
-    printf("     %s%-20s %-20s%s\n", DIM, "--username/--password", "ssh login of the node, used to start pulse there.", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--username + --password", "ssh login (plaintext, kept 0600 in hub.toml).", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--username + --key [path]", "ssh login with a private key instead.", RESET);
     printf("     %s%-20s %-20s%s\n", DIM, "--ssh-port [number]", "The node's sshd port (default: 22).", RESET);
     printf("     %s%-20s %-20s%s\n", DIM, "--port [number]", "The node's pulse API port (default: 8383).", RESET);
     printf("     %s%-20s %-20s%s\n", DIM, "--sleep", "How many seconds between updates (default: 1).", RESET);

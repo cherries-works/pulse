@@ -66,6 +66,7 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
         .host = "",
         .username = "",
         .password = "",
+        .key_path = "",
 
         .prune = ALL,
         .keep = 0,
@@ -163,6 +164,11 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
         if(strcmp(arg, "--password") == 0) {
             if(i == argc - 1) continue;
             snprintf(p.password, sizeof(p.password), "%s", argv[i + 1]);
+        }
+
+        if(strcmp(arg, "--key") == 0) {
+            if(i == argc - 1) continue;
+            snprintf(p.key_path, sizeof(p.key_path), "%s", argv[i + 1]);
         }
 
         if(strcmp(arg, "--name") == 0) {

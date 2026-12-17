@@ -55,11 +55,11 @@ void printMetric(
         label,
         getColor(usage),
         BOLD,
-        usage,
+        usage >= 0.0f ? usage : 0.0,
         getBars(usage),
         RESET,
         loadLabel,
-        loadValue
+        loadValue >= 0.0f ? loadValue : 0.0
     );
 }
 
