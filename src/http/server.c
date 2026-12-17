@@ -8,6 +8,7 @@
 #include "http.h"
 #include "log.h"
 #include "args.h"
+#include "config.h"
 
 Server serverContsructor(
     RouteHandler *routeHandler,
@@ -87,6 +88,10 @@ void serverLaunch(Server *server, CWInfo cwinfo, CWArgs cwargs) {
         return;
     }
 
+    // when api credentials are configured, every route requires basic auth
+    CWConfig config = parseToml(cwinfo);
+    bool auth_required = config.api_username[0] != '\0';
+
     while(true) {
         struct sockaddr_in client_address;
         socklen_t address_len = sizeof(client_address);
@@ -142,6 +147,12 @@ void serverLaunch(Server *server, CWInfo cwinfo, CWArgs cwargs) {
             ssize_t _write = write(new_socket, BAD_REQUEST, sizeof(BAD_REQUEST) - 1);
             int _close = close(new_socket);
             if(_write == -1 || _close == -1) continue;
+            continue;
+        }
+
+        if(auth_required && !requestAuthorized(buffer, config)) {
+            routeUnauthorized(new_socket, response, response_size);
+            close(new_socket);
             continue;
         }
 

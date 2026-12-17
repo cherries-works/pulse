@@ -8,6 +8,7 @@
 #include "daemon.h"
 #include "utils.h"
 #include "args.h"
+#include "config.h"
 
 typedef enum {
     GET,
@@ -54,6 +55,8 @@ extern void route(
 
 extern void routeJSON(int new_socket, char *response, size_t response_size, char *json);
 extern void routeStatic(int new_socket, char *file_path, char *response, size_t response_size);
+extern bool requestAuthorized(char *request, CWConfig config);
+extern void routeUnauthorized(int new_socket, char *response, size_t response_size);
 extern void routeHandle(
     RouteHandler handler, 
     Request request, 
