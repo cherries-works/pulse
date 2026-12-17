@@ -45,7 +45,7 @@ CWInfo setup() {
         closedir(dir);
     }
 
-    snprintf(path, BUFFER_ONE_KB, "%s/cwconfig.toml", cwinfo.pulse);
+    snprintf(path, BUFFER_ONE_KB, "%s/config.toml", cwinfo.pulse);
     if(access(path,F_OK) != 0) {
         int fd = creat(path, 0644);
 
@@ -70,6 +70,16 @@ CWInfo setup() {
     }
 
     snprintf(path, BUFFER_ONE_KB, "%s/logs", cwinfo.pulse);
+    strcpy(cwinfo.log, path);
+
+    dir = opendir(path);
+    if(!dir) {
+        mkdir(path, 0755);
+    } else {
+        closedir(dir);
+    }
+
+    snprintf(path, BUFFER_ONE_KB, "%s/hub", cwinfo.pulse);
     strcpy(cwinfo.log, path);
 
     dir = opendir(path);

@@ -72,4 +72,8 @@ const char *CHERRIES_DEFAULT_TOML =
     "\n"
     "[notifications.command]\n"
     "enabled = false\n"
-    "command = \"\"\n";
+    "command = \"\"\n"
+    "\n"
+    "[api]\n"
+    "username = \"\"\n"
+    "password = \"\"\n";
