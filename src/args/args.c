@@ -22,6 +22,7 @@ const char *commands[] = {
     "SNAPSHOT",
     "VERSION",
     "UPGRADE",
+    "REMOTE",
 };
 
 CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
@@ -56,11 +57,15 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
         .history_snapshot_interval = 2,
 
         .port = 8383,
+        .ssh_port = 22,
         .processes_count = 3,
         .containers_count = 3,
         
         .pid = -1,
         .name = "",
+        .host = "",
+        .username = "",
+        .password = "",
 
         .prune = ALL,
         .keep = 0,
@@ -132,6 +137,32 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
         if(strcmp(arg, "--until") == 0) {
             if(i == argc - 1) continue;
             strcpy(p.until, argv[i + 1]);
+        }
+
+        if(strcmp(arg, "--add") == 0) {
+            if(i == argc - 1) continue;
+            p.hub_add = true;
+            snprintf(p.host, sizeof(p.host), "%s", argv[i + 1]);
+        }
+
+        if(strcmp(arg, "--remove") == 0) {
+            if(i == argc - 1) continue;
+            p.hub_remove = true;
+            snprintf(p.host, sizeof(p.host), "%s", argv[i + 1]);
+        }
+
+        if(strcmp(arg, "--list") == 0) {
+            p.hub_list = true;
+        }
+
+        if(strcmp(arg, "--username") == 0) {
+            if(i == argc - 1) continue;
+            snprintf(p.username, sizeof(p.username), "%s", argv[i + 1]);
+        }
+
+        if(strcmp(arg, "--password") == 0) {
+            if(i == argc - 1) continue;
+            snprintf(p.password, sizeof(p.password), "%s", argv[i + 1]);
         }
 
         if(strcmp(arg, "--name") == 0) {
@@ -223,10 +254,22 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
         if(strcmp(arg, "--port") == 0) {
             if(i == argc - 1) continue;
             int port = atoi(argv[i + 1]);
-            if (port < 1024) port = 1024;
-            else if (port > UINT16_MAX) port = UINT16_MAX;
-            p.web = 1;
+
+            if(p.command == MONITOR) {
+                if (port < 1024) port = 1024;
+                else if (port > UINT16_MAX) port = UINT16_MAX;
+                p.web = 1;
+            }
+
+            if(port < 1 || port > UINT16_MAX) continue;
             p.port = (uint16_t)port;
+        }
+
+        if(strcmp(arg, "--ssh-port") == 0) {
+            if(i == argc - 1) continue;
+            int ssh_port = atoi(argv[i + 1]);
+            if(ssh_port < 1 || ssh_port > UINT16_MAX) continue;
+            p.ssh_port = (uint16_t)ssh_port;
         }
 
         if(strcmp(arg, "--json") == 0) {
@@ -272,6 +315,10 @@ CWArgs parseArgs(CWInfo cwinfo, int argc, char* argv[]) {
                 L_INFO,
                 "Running website."
             );
+        }
+    } else if(p.command == REMOTE) {
+        if(argc > 2 && !startsWith(argv[2], strlen(argv[2]), "-", 1)) {
+            snprintf(p.host, sizeof(p.host), "%s", argv[2]);
         }
     }
 
