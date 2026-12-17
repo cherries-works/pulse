@@ -14,11 +14,11 @@ void config(CWArgs cwargs, CWInfo cwinfo) {
     _log(
         cwinfo,
         L_INFO,
-        "Running cwconfig() -> command cwconfig"
+        "Running config() -> command config"
     );
 
     char path[BUFFER_ONE_KB];
-    snprintf(path, BUFFER_ONE_KB, "%s/cwconfig.toml", cwinfo.pulse);
+    snprintf(path, BUFFER_ONE_KB, "%s/config.toml", cwinfo.pulse);
    
     // enum to string conversion
     const char* operatorToString(Operator op) {
@@ -73,7 +73,7 @@ void config(CWArgs cwargs, CWInfo cwinfo) {
         int fd = creat(path, 0644);
         ssize_t result = write(fd, CHERRIES_DEFAULT_TOML, strlen(CHERRIES_DEFAULT_TOML));
         if(result <= 0) {
-            _log(cwinfo, L_ERROR, "Failed to reset cwconfig file.");
+            _log(cwinfo, L_ERROR, "Failed to reset config file.");
         }
         return;
     }

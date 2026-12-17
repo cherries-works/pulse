@@ -63,6 +63,10 @@ void handler(CWArgs cwargs, CWConfig cwconfig, CWInfo cwinfo) {
             upgrade(cwargs);
             break;
 
+        case REMOTE:
+            remote(cwargs, cwinfo);
+            break;
+
         default:
             break;
     }
