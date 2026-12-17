@@ -33,4 +33,8 @@ message = **Pulse:** {resource} reached {value}%
 
 [notifications.command]
 enabled = false
-command = 
+command =
+
+[api]
+username =
+password =

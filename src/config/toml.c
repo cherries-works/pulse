@@ -61,7 +61,7 @@ CWConfig parseToml(CWInfo cwinfo) {
     }
 
     char path[BUFFER_ONE_KB];
-    snprintf(path, BUFFER_ONE_KB, "%s/%s/cwconfig.toml", home, R_CHERRIES_FOLDER_PULSE);
+    snprintf(path, BUFFER_ONE_KB, "%s/%s/config.toml", home, R_CHERRIES_FOLDER_PULSE);
 
     char conf[BUFFER_ONE_KB];
     size_t n = readFile(path, BUFFER_ONE_KB, conf);
@@ -90,6 +90,13 @@ CWConfig parseToml(CWInfo cwinfo) {
 
         if(strcmp(buf, "[notifications]") == 0) {
             current_section = "notifications";
+            buf = newline + 1;
+            newline = strchr(buf, '\n');
+            continue;
+        }
+
+        if(strcmp(buf, "[api]") == 0) {
+            current_section = "api";
             buf = newline + 1;
             newline = strchr(buf, '\n');
             continue;
@@ -255,6 +262,48 @@ CWConfig parseToml(CWInfo cwinfo) {
                 if(strcmp(current_target, "command") == 0) {
                     strcpy(cwconfig.commandNotify.command, buf);
                 }
+            }
+        }
+
+        if(strcmp(current_section, "api") == 0) {
+            char *eq = strchr(buf, '=');
+            if(eq != NULL) *eq = '\0';
+            trim(buf);
+
+            if(startsWith(buf, strlen(buf), "username", strlen("username"))) {
+                buf = eq + 1;
+                trim(buf);
+
+                // trim() leaves trailing whitespace, strip it plus any carriage return
+                size_t len = strlen(buf);
+                while(len > 0 && (buf[len - 1] == ' ' || buf[len - 1] == '\t' || buf[len - 1] == '\r')) {
+                    buf[--len] = '\0';
+                }
+
+                // strip surrounding quotes
+                if(len >= 2 && buf[0] == '\"' && buf[len - 1] == '\"') {
+                    buf[len - 1] = '\0';
+                    buf++;
+                }
+
+                snprintf(cwconfig.api_username, sizeof(cwconfig.api_username), "%s", buf);
+            }
+
+            if(startsWith(buf, strlen(buf), "password", strlen("password"))) {
+                buf = eq + 1;
+                trim(buf);
+
+                size_t len = strlen(buf);
+                while(len > 0 && (buf[len - 1] == ' ' || buf[len - 1] == '\t' || buf[len - 1] == '\r')) {
+                    buf[--len] = '\0';
+                }
+
+                if(len >= 2 && buf[0] == '\"' && buf[len - 1] == '\"') {
+                    buf[len - 1] = '\0';
+                    buf++;
+                }
+
+                snprintf(cwconfig.api_password, sizeof(cwconfig.api_password), "%s", buf);
             }
         }
 

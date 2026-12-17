@@ -54,6 +54,10 @@ typedef struct {
     DesktopNotification desktopNotify;
     DiscordNotification discordNotify;
     CommandNotification commandNotify;
+
+    // when set, the API and dashboard require HTTP basic auth
+    char api_username[64];
+    char api_password[64];
 } CWConfig;
 
 extern CWConfig parseToml(CWInfo cwinfo);
