@@ -98,8 +98,11 @@ With nodes saved, `pulse remote` alone is the watcher:
 
 ```bash
 $ pulse remote
-[192.168.1.10:8383] cherries  cpu  12.4%  ram  45.6%  load 0.42
-[192.168.1.11:8383] kernel    cpu   3.1%  ram  71.2%  load 0.18
+Cherries Pulse (Hub) ────── 1 Nodes(s) ────── Refresh: 1s ──────
+      Node                  Host                 CPU                  RAM                  Load      Status
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ 1   127.256.5.1:8383      -                    3.4%                 12.4%                0.6       online    │ 
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 When a node's API is not reachable, the hub connects over ssh (using `sshpass` and `ssh`) and runs `pulse monitor --web --headless` on the node in the background, then keeps polling. Unreachable nodes are shown as `offline` and keep being retried.
@@ -253,4 +256,4 @@ MIT
   <br>
   <br>
   <img src="./assets/cherry.svg" alt="Cherry" width="200">
-</p>  
+</p>
