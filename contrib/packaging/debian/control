@@ -6,6 +6,7 @@ Build-Depends: debhelper-compat (= 13),
                gcc,
                make,
                zlib1g-dev,
+               libcurl4-openssl-dev,
                libpthread-stubs0-dev
 Standards-Version: 4.6.2.0
 Homepage: https://github.com/cherries-works/pulse

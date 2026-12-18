@@ -6,8 +6,8 @@ pkgdesc="Lightweight Linux process monitoring tool"
 arch=('x86_64' 'aarch64')
 url="https://github.com/cherries-works/pulse"
 license=('MIT')
-depends=('glibc' 'zlib')
-makedepends=('gcc' 'make')
+depends=('glibc' 'zlib' 'curl')
+makedepends=('gcc' 'make' 'curl')
 source=("${url}/archive/v${pkgver}/pulse-${pkgver}.tar.gz")
 # Generate with: makepkg -g >> PKGBUILD
 # sha256sums=('')
