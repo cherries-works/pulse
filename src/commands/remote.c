@@ -12,6 +12,7 @@
 #include "parse.h"
 #include "render.h"
 #include "utils.h"
+#include "commands.h"
 #include "http.h"
 #include "daemon.h"
 #include "log.h"
@@ -19,11 +20,6 @@
 #include "setup.h"
 #include "args.h"
 #include "hub.h"
-
-// compile-time constant: the fetch buffer is embedded in a struct
-#define REMOTE_FETCH_BUFFER (1024 * 32)
-#define REMOTE_TIMEOUT_SECONDS 2L
-#define REMOTE_BOOTSTRAP_INTERVAL 15 // ssh attempts between failed polls
 
 static bool validIp(const char *ip) {
     struct in_addr ipv4;
@@ -98,8 +94,9 @@ static int sshRun(Node node, const char *command, bool quiet) {
         snprintf(key_opt, sizeof(key_opt), "-i%s", node.key_path);
     }
 
-    const char *argv[16];
-    size_t argn = 0;
+    size_t argc = 16; // max
+    size_t argn = 0; // current
+    const char *argv[argc];
 
     if(via_password) {
         argv[argn++] = "sshpass";
@@ -226,11 +223,6 @@ static void startRemotePulse(Node node, char *note, size_t note_size) {
     snprintf(note, note_size, "pulse started over ssh");
 }
 
-typedef struct {
-    char data[REMOTE_FETCH_BUFFER];
-    size_t len;
-} FetchBuffer;
-
 // curl callback function
 size_t fetchCB(
     char *ptr,
@@ -257,7 +249,8 @@ bool fetchNodeMetrics(
     char *out,
     size_t out_size
 ) {
-    char url[128];
+    size_t url_size = BUFFER_ONE_KB / 8;
+    char url[url_size];
 
     // IPv6 addresses need brackets in a URL
     if(strchr(node.ip, ':') != NULL) {
@@ -351,15 +344,6 @@ void jsonHostname(
     out[len] = '\0';
 }
 
-typedef struct {
-    char hostname[256];
-    float cpu;
-    float ram;
-    float load;
-    bool online;
-    char note[64]; // status hint, e.g. bootstrap progress
-} HubRow;
-
 bool sampleNodeStatus(
     Node node,
     HubRow *row,
@@ -407,24 +391,6 @@ bool sampleNodeStatus(
     return true;
 }
 
-void remoteUsage(void) {
-    printf("Usage:\n");
-    printf("  pulse remote                        watch all saved hub nodes\n");
-    printf("  pulse remote <ip>                   watch a single node without saving it\n");
-    printf("  pulse remote --add <ip>             save a node to the hub\n");
-    printf("  pulse remote --remove <ip>          remove a saved node from the hub\n");
-    printf("  pulse remote --list                 list saved nodes\n");
-    printf("\n");
-    printf("The hub connects over ssh with the saved credentials and starts pulse\n");
-    printf("on the node when its API is not running yet.\n");
-    printf("\n");
-    printf("Options: --port <api-port> --ssh-port <port> --username <user>\n");
-    printf("         --password <pass> --key <private-key> --sleep <seconds>\n");
-    printf("\n");
-    printf("Auth: --password uses sshpass, --key uses an ssh private key and is the\n");
-    printf("safer choice. The password is stored in plain text in hub.toml (0600).\n");
-}
-
 void remote(CWArgs cwargs, CWInfo cwinfo) {
     _log(
         cwinfo,
@@ -456,7 +422,7 @@ void remote(CWArgs cwargs, CWInfo cwinfo) {
 
     if(cwargs.hub_add) {
         if(cwargs.host[0] == '\0' || !validIp(cwargs.host)) {
-            remoteUsage();
+            helpRemote(cwinfo);
             return;
         }
 
@@ -483,7 +449,7 @@ void remote(CWArgs cwargs, CWInfo cwinfo) {
 
     if(cwargs.hub_remove) {
         if(cwargs.host[0] == '\0') {
-            remoteUsage();
+            helpRemote(cwinfo);
             return;
         }
 
@@ -525,10 +491,7 @@ void remote(CWArgs cwargs, CWInfo cwinfo) {
     uint64_t prev_total[HUB_MAX_NODES] = {0};
     uint16_t failures[HUB_MAX_NODES] = {0};
     HubRow rows[HUB_MAX_NODES];
-
     memset(rows, 0, sizeof(rows));
-
-    bool interactive = isatty(STDOUT_FILENO) != 0;
 
     while(true) {
         for(uint16_t i = 0; i < hub.current_node_count; i++) {
@@ -539,7 +502,6 @@ void remote(CWArgs cwargs, CWInfo cwinfo) {
                 rows[i].note[0] = '\0';
                 continue;
             }
-
             failures[i]++;
 
             // try to bring the node up over ssh: first failure, then
@@ -557,76 +519,59 @@ void remote(CWArgs cwargs, CWInfo cwinfo) {
             }
         }
 
-        if(interactive) {
-            float refresh = cwargs.sleep < 1.0f ? 1.0f : cwargs.sleep;
+        float refresh = cwargs.sleep < 1.0f ? 1.0f : cwargs.sleep;
 
-            clear();
-            printf("%s%sCherries Pulse (Hub)%s ────── %" PRIu16 " Nodes(s) ────── Refresh: %s%.0fs%s ──────\n",
-                BOLD, RED, RESET,
-                hub.current_node_count,
-                BOLD, (double)refresh, RESET);
-            printf(" %-4s %-21s %-20s %-20s %-20s %-10s%s\n",
-                "#", "Node", "Host", "CPU", "RAM", "Load", "Status");
-            
-            // bad habit of magic numbers, should probably fix that later
-            for(uint8_t i = 0; i < 110; i++) printf("─");
+        clear();
+        printf("%s%sCherries Pulse (Hub)%s ────── %" PRIu16 " Nodes(s) ────── Refresh: %s%.0fs%s ──────\n",
+            BOLD, RED, RESET,
+            hub.current_node_count,
+            BOLD, (double)refresh, RESET);
+        printf(" %-4s %-21s %-20s %-20s %-20s %-10s%s\n", " ", "Node", "Host", "CPU", "RAM", "Load", "Status");
+        
+        // bad habit of magic numbers, should probably fix that later
+        printf("┌");
+        for(uint8_t i = 0; i < 110; i++) printf("─");
+        printf("┐\n");
+
+        for(uint16_t i = 0; i < hub.current_node_count; i++) {
+            Node node = hub.nodes[i];
+            HubRow *row = &rows[i];
+            char addr[HUB_IP_LENGTH + 8];
+
+            snprintf(addr, sizeof(addr), "%s:%" PRIu16, node.ip, node.port);
+
+            printf("│ %s%-3" PRIu16 "%s %-21s %-20s ",
+                DIM, (uint16_t)(i + 1), RESET,
+                addr,
+                row->online ? row->hostname : "-");
+
+            if(row->online) {
+                if(row->cpu >= 0.0f) {
+                printf("%s%s%s%2.1f%% %s%-10s",
+                    RESET, BOLD, getColor(row->cpu), (double)row->cpu, getBars(row->cpu), RESET);
+                } else {
+                    printf("%s%-20s%s ", DIM, "--", RESET);
+                }
+
+                printf("%s%s%s%2.1f%% %s%-10s ",
+                    RESET, BOLD, getColor(row->ram), (double)row->ram, getBars(row->ram), RESET);
+
+                printf("%8.2f  ", (double)row->load);
+                printf("%8s%sonline%s", BOLD, GREEN, RESET);
+            } else {
+                printf("%s%-20s %-20s %-8s%s  ", DIM, "--", "--", "--", RESET);
+                printf("%s%s%s%s", BOLD, YELLOW,
+                    row->note[0] != '\0' ? row->note : "offline", RESET);
+            }
+
             printf("\n");
-
-            for(uint16_t i = 0; i < hub.current_node_count; i++) {
-                Node node = hub.nodes[i];
-                HubRow *row = &rows[i];
-                char addr[HUB_IP_LENGTH + 8];
-
-                snprintf(addr, sizeof(addr), "%s:%" PRIu16, node.ip, node.port);
-
-                printf("  %s%-3" PRIu16 "%s %-21s %-15s ",
-                    DIM, (uint16_t)(i + 1), RESET,
-                    addr,
-                    row->online ? row->hostname : "-");
-
-                if(row->online) {
-                    if(row->cpu >= 0.0f) {
-                    printf("%s%s%s%2.1f%% %s%-10s",
-                        RESET, BOLD, getColor(row->cpu), (double)row->cpu, getBars(row->cpu), RESET);
-                    } else {
-                        printf("%s%-20s%s ", DIM, "--", RESET);
-                    }
-
-                    printf("%s%s%s%2.1f%% %s%-10s ",
-                        RESET, BOLD, getColor(row->ram), (double)row->ram, getBars(row->ram), RESET);
-
-                    printf("%8.2f  ", (double)row->load);
-                    printf("%8s%sonline%s", BOLD, GREEN, RESET);
-                } else {
-                    printf("%s%-20s %-20s %6s%s  ", DIM, "--", "--", "--", RESET);
-                    printf("%s%s%s%s", BOLD, YELLOW,
-                        row->note[0] != '\0' ? row->note : "offline", RESET);
-                }
-
-                printf("\n");
-            }
-        } else {
-            for(uint16_t i = 0; i < hub.current_node_count; i++) {
-                Node node = hub.nodes[i];
-                HubRow *row = &rows[i];
-
-                if(row->online && row->cpu >= 0.0f) {
-                    printf("[%s:%" PRIu16 "] %s cpu %5.1f%% ram %5.1f%% load %.2f\n",
-                        node.ip, node.port, row->hostname,
-                        (double)row->cpu, (double)row->ram, (double)row->load);
-                } else if(row->online) {
-                    printf("[%s:%" PRIu16 "] %s cpu   --    ram %5.1f%% load %.2f\n",
-                        node.ip, node.port, row->hostname,
-                        (double)row->ram, (double)row->load);
-                } else {
-                    printf("[%s:%" PRIu16 "] %s\n",
-                        node.ip, node.port,
-                        row->note[0] != '\0' ? row->note : "offline");
-                }
-            }
         }
 
-        fflush(stdout);
+        printf("└");
+        for(uint8_t i = 0; i < 110; i++) printf("─");
+        printf("┘\n");
+        printf("Press 'd' to detach | Press 'q' to quit\n");
+
         sleep((unsigned int)(cwargs.sleep));
     }
 }

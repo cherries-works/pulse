@@ -6,7 +6,6 @@
 
 extern void handler(CWArgs cwargs, CWConfig cwconfig, CWInfo cwinfo);
 extern void stop(CWInfo cwinfo);
-extern void help(CWInfo cwinfo);
 extern void top(CWArgs cwargs, CWInfo cwinfo);
 extern void info(CWArgs cwargs, CWInfo cwinfo);
 extern void monitor(CWArgs cwargs, CWConfig cwconfig, CWInfo cwinfo);
@@ -18,5 +17,8 @@ extern void version(CWArgs cwargs);
 extern void upgrade(CWArgs cwargs);
 extern void remote(CWArgs cwargs, CWInfo cwinfo);
 extern void handle(CWArgs cwargs, CWConfig cwconfig, CWInfo cwinfo);
+
+extern void help(CWInfo cwinfo);
+extern void helpRemote(CWInfo cwinfo);
 
 #endif
