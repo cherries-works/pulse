@@ -79,3 +79,34 @@ void help(CWInfo cwinfo) {
     printf("     %s%-20s %-20s%s\n", DIM, "--json", "Prints the version and commit hash in JSON format.", RESET);
     printf("\n");
 }
+
+void helpRemote(CWInfo cwinfo) {
+    _log(
+        cwinfo,
+        L_INFO,
+        "Running helpRemote() -> command helpRemote"
+    );
+
+    size_t version_length = strlen(PULSE_VERSION);
+    size_t dashes = version_length < 42 ? 43 - version_length : 1;
+
+
+    printf("%s%sCherries Pulse%s ", BOLD, RED, RESET);
+    for(size_t i = 0; i < dashes; i++) printf("─");
+    printf(" %s ──── \n", PULSE_VERSION);
+    printf(" > %-20s %-20s\n", "remote", "Watches remote nodes via ssh (the hub).");
+    printf("     %s%-20s %-20s%s\n", DIM, "<ip>", "Watch a single node without saving it.", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--add <ip>", "Saves a node to ~/.cherries-works/pulse/hub.toml.", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--remove <ip>", "Removes a saved node from the hub.", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--list", "Lists all saved nodes.", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--username + --password", "ssh login (plaintext, kept 0600 in hub.toml).", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--username + --key [path]", "ssh login with a private key instead.", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--ssh-port [number]", "The node's sshd port (default: 22).", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--port [number]", "The node's pulse API port (default: 8383).", RESET);
+    printf("     %s%-20s %-20s%s\n", DIM, "--sleep", "How many seconds between updates (default: 1).", RESET);
+    printf("     %sThe hub connects over ssh with the saved credentials and starts pulse%s\n", DIM, RESET);
+    printf("     %son the node when its API is not running yet.%s\n\n", DIM, RESET);
+    printf("     %sAuth: --password uses sshpass, --key uses an ssh private key and is the%s\n", DIM, RESET);
+    printf("     %ssafer choice. The password is stored in plain text in hub.toml (0600).%s\n", DIM, RESET);
+    printf("\n");
+}
