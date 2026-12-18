@@ -46,7 +46,8 @@ jobs:
             make \
             libcriterion-dev \
             dpkg-dev \
-            zlib1g-dev
+            zlib1g-dev \
+            libcurl4-openssl-dev
 
       - name: Build
         run: |
@@ -75,6 +76,7 @@ jobs:
           Priority: optional
           Architecture: ${DEB_ARCH}
           Maintainer: Cherries.works <mail@mertk.uk>
+          Depends: zlib1g, libcurl4
           Description: Lightweight Linux process monitor
            A lightweight process manager and monitoring tool.
           EOF
@@ -119,7 +121,8 @@ jobs:
             git \
             tar \
             gzip \
-            zlib-devel
+            zlib-devel \
+            libcurl-devel
 
       - name: Get version
         id: version
