@@ -1,6 +1,6 @@
 # Maintainer: Mert <mail@mertk.uk>
 pkgname=pulse
-pkgver=0.5.0
+pkgver=0.7.0
 pkgrel=1
 pkgdesc="Lightweight Linux process monitoring tool"
 arch=('x86_64' 'aarch64')
