@@ -119,10 +119,12 @@ JSON_ROUTE(APIMetrics, {
         escapeJson(snapshot.processes[i].name, name, sizeof(name));
 
         json_len += (size_t)snprintf(json + json_len, sizeof(json) - json_len,
-            "{\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"name\":\"%s\"}",
+            "{\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"cpu_usage\":%.2f,\"ram_usage\":%.2f,\"name\":\"%s\"}",
             snapshot.processes[i].pid,
             snapshot.processes[i].ram,
             snapshot.processes[i].cpu,
+            snapshot.processes[i].cpu_usage,
+            snapshot.processes[i].ram_usage,
             name
         );
     }
@@ -141,13 +143,15 @@ JSON_ROUTE(APIMetrics, {
         escapeJson(snapshot.containers[i].process.name, name, sizeof(name));
 
         json_len += (size_t)snprintf(json + json_len, sizeof(json) - json_len,
-            "{\"is_root\":%d,\"runtime\":%d,\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"name\":\"%s\"}",
+            "{\"is_root\":%d,\"runtime\":%d,\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"cpu_usage\":%.2f,\"ram_usage\":%.2f,\"name\":\"%s\"}",
             snapshot.containers[i].root,
             snapshot.containers[i].runtime,
 
             snapshot.containers[i].process.pid,
             snapshot.containers[i].process.ram,
             snapshot.containers[i].process.cpu,
+            snapshot.containers[i].process.cpu_usage,
+            snapshot.containers[i].process.ram_usage,
             name
         );
     }

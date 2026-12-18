@@ -22,8 +22,6 @@ void process(CWArgs cwargs, CWInfo cwinfo) {
         "Running process() -> command process"
     );
 
-    System system = getSystem(cwinfo, cwargs);
-
     Process process = {
         .cpu = 0,
         .pid = 0,
@@ -47,6 +45,25 @@ void process(CWArgs cwargs, CWInfo cwinfo) {
         if(p == -1) return;
     }
 
+    // second sample one second apart so CPU usage is a delta,
+    // not the cumulative counter since boot.
+    size_t stat_buffer_size = BUFFER_ONE_KB * 6;
+    char stat_buffer[stat_buffer_size];
+
+    readFile(PROC_STAT_FILE, stat_buffer_size, stat_buffer);
+    Cpu cpu1 = getCpu(stat_buffer_size, stat_buffer);
+    Process prev_process = process;
+
+    sleep(1);
+
+    readFile(PROC_STAT_FILE, stat_buffer_size, stat_buffer);
+    Cpu cpu2 = getCpu(stat_buffer_size, stat_buffer);
+
+    int p = getProcess(cwinfo, &process, process.pid);
+    if(p == -1) return;
+
+    process.cpu_usage = parseProcessCPUUsage(process, prev_process, cpu2, cpu1);
+
     if(cwargs.json) {
         char name[sizeof(process.name) * 6];
         escapeJson(process.name, name, sizeof(name));
@@ -61,7 +78,9 @@ void process(CWArgs cwargs, CWInfo cwinfo) {
             "\"threads\":%" PRIu64 ","
             "\"uptime\":%" PRIu64 ","
             "\"ram\":%" PRIu64 ","
-            "\"cpu\":%" PRIu64
+            "\"cpu\":%" PRIu64 ","
+            "\"cpu_usage\":%.2f,"
+            "\"ram_usage\":%.2f"
             "}\n",
             time(NULL),
             process.pid,
@@ -71,15 +90,17 @@ void process(CWArgs cwargs, CWInfo cwinfo) {
             process.threads,
             process.uptime,
             process.ram,
-            process.cpu
+            process.cpu,
+            process.cpu_usage,
+            process.ram_usage
         );
         return;
     }
 
     printf("%s%sCherries Pulse%s ───────────────────────────────────────────────────────────┐\n", BOLD, RED, RESET);
     printf("┌── PROCESS (%-6d) ─────────────────────────────────────────────────────┐\n", process.pid);
-    printProcess(process, system);
+    printProcess(process);
     printf("└─────────────────────────────────────────────────────────────────────────┘\n");
-    printProcessExtra(process, system);
+    printProcessExtra(process);
     printf("───────────────────────────────────────────────────────────────────────────\n");
 }

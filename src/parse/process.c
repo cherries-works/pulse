@@ -9,6 +9,19 @@
 #include "log.h"
 #include "args.h"
 
+#define PREV_PROCS_CAP 1024
+
+typedef struct {
+    pid_t pid;
+    uint64_t cpu;
+} PrevProc;
+
+static PrevProc prev_procs[PREV_PROCS_CAP];
+static uint16_t prev_procs_used = 0;
+static uint16_t prev_procs_next = 0;
+static uint64_t prev_cpu_total = 0;
+static bool have_prev_cpu_total = false;
+
 uint16_t getProcesses(
     CWInfo cwinfo,
     CWArgs cwargs,
@@ -26,14 +39,28 @@ uint16_t getProcesses(
         return 0;
     }
 
-    uint8_t keys_until_utime = 14;
     uint16_t process_count = 0;
-    
+
     size_t proc_file_name_size = 32;
     char proc_file_name[proc_file_name_size];
-    
+
     size_t proc_name_size = 64;
     char proc_name[proc_name_size];
+
+    // system-wide usage delta since the previous scan, the denominator
+    // for every processes current CPU usage.
+    size_t stat_buffer_size = BUFFER_ONE_KB * 6;
+    char stat_buffer[stat_buffer_size];
+    readFile(PROC_STAT_FILE, stat_buffer_size, stat_buffer);
+    Cpu cpu_total = getCpu(stat_buffer_size, stat_buffer);
+
+    uint64_t total_delta = 0;
+    if (have_prev_cpu_total && cpu_total.total > prev_cpu_total) {
+        total_delta = cpu_total.total - prev_cpu_total;
+    }
+    prev_cpu_total = cpu_total.total;
+    have_prev_cpu_total = true;
+
     while((proc_entry = readdir(proc_dir)) != NULL) {
         pid_t proc_pid = 0;
         uint64_t proc_ram = 0;
@@ -65,7 +92,13 @@ uint16_t getProcesses(
         readFile(proc_file_name, processes_buffer_size, processes_buffer);
         cursor = processes_buffer;
 
-        for(uint8_t i = 0; i < keys_until_utime; i++) {
+        char *close_bracket = strchr(cursor, ')');
+        if(!close_bracket) continue;
+        // skip ')' and the space before the state field.
+        cursor = close_bracket + 2;
+
+        // from the state field, utime is the 12th token (field 14).
+        for(uint8_t i = 0; i < 11; i++) {
             char *next = strchr(cursor, ' ');
             if(!next) break;
             cursor = next + 1;
@@ -81,6 +114,42 @@ uint16_t getProcesses(
         if(!stime) continue;
         *stime = '\0';
         proc_cpu += strtoull(cursor, NULL, 10);
+
+        // current CPU usage from the delta against the previous scan.
+        float proc_cpu_usage = 0.0f;
+        if (total_delta > 0) {
+            for (uint16_t k = 0; k < prev_procs_used; k++) {
+                if (prev_procs[k].pid != pid) continue;
+
+                if (proc_cpu >= prev_procs[k].cpu) {
+                    proc_cpu_usage = ((float)(proc_cpu - prev_procs[k].cpu)
+                        / (float)total_delta) * 100.0f;
+                    if (proc_cpu_usage > 100.0f) proc_cpu_usage = 100.0f;
+                }
+                break;
+            }
+        }
+
+        bool found_prev = false;
+        for (uint16_t k = 0; k < prev_procs_used; k++) {
+            if (prev_procs[k].pid == pid) {
+                prev_procs[k].cpu = proc_cpu;
+                found_prev = true;
+                break;
+            }
+        }
+
+        if (!found_prev) {
+            if (prev_procs_used < PREV_PROCS_CAP) {
+                prev_procs[prev_procs_used].pid = pid;
+                prev_procs[prev_procs_used].cpu = proc_cpu;
+                prev_procs_used++;
+            } else {
+                prev_procs[prev_procs_next].pid = pid;
+                prev_procs[prev_procs_next].cpu = proc_cpu;
+                prev_procs_next = (uint16_t)((prev_procs_next + 1) % PREV_PROCS_CAP);
+            }
+        }
 
         snprintf(
             proc_file_name,
@@ -102,17 +171,29 @@ uint16_t getProcesses(
             proc_name[name_size - 1] = '\0';
         }
 
-        for(uint8_t i = 0; i < processes_size; i++) {
-            bool t = processes[i].ram < proc_ram;
-            if(cwargs.sort == CPU) t = processes[i].cpu < proc_cpu;
+        // with deltas available, CPU sort ranks by current usage;
+        // before the second scan there is no delta, so fall back to
+        // the cumulative counters.
+        bool usage_ordering = cwargs.sort == CPU && total_delta > 0;
+        float proc_sort_value;
+        if (usage_ordering) proc_sort_value = proc_cpu_usage;
+        else if (cwargs.sort == CPU) proc_sort_value = (float)proc_cpu;
+        else proc_sort_value = (float)proc_ram;
 
-            if(t) {
-                for(uint8_t j = 1; j > i; j--) {
+        for(uint8_t i = 0; i < processes_size; i++) {
+            float current_value;
+            if (usage_ordering) current_value = processes[i].cpu_usage;
+            else if (cwargs.sort == CPU) current_value = (float)processes[i].cpu;
+            else current_value = (float)processes[i].ram;
+
+            if(current_value < proc_sort_value) {
+                for(size_t j = processes_size - 1; j > i; j--) {
                     processes[j] = processes[j - 1];
                 }
 
                 processes[i].pid = proc_pid;
                 processes[i].cpu = proc_cpu;
+                processes[i].cpu_usage = proc_cpu_usage;
                 processes[i].ram = proc_ram;
                 strcpy(processes[i].name, proc_name);
                 break;
@@ -145,6 +226,7 @@ int getProcess(
         keys_until_status = 3,
         keys_until_parent_pid = 4,
         keys_until_utime = 14,
+        keys_until_stime = 15,
         keys_until_threads = 20,
         keys_until_uptime = 22
     };
@@ -219,15 +301,10 @@ int getProcess(
                 break;
             }
             case keys_until_utime: {
-                char *utime = strchr(cursor, ' ');
-                if(!utime) break;
-                *utime = '\0';
                 proc_cpu += strtoull(cursor, NULL, 10);
-
-                cursor = utime + 1;
-                char *stime = strchr(cursor, ' ');
-                if(!stime) break;
-                *stime = '\0';
+                break;
+            }
+            case keys_until_stime: {
                 proc_cpu += strtoull(cursor, NULL, 10);
                 break;
             }

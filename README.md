@@ -177,6 +177,8 @@ Example response:
       "pid": 4503,
       "ram": 795660,
       "cpu": 10834,
+      "cpu_usage": 1.23,
+      "ram_usage": 3.02,
       "name": "pulse"
     }
   ],

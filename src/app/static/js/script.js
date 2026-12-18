@@ -31,7 +31,7 @@ const uptime = document.querySelector("#uptime")
 const hostname = document.querySelector("#hostname")
 
 const processes = document.querySelector(".processes")
-const createProcess = (process, _cpu) => {
+const createProcess = (process) => {
     const p = document.createElement("div")
     p.className = "process"
 
@@ -39,7 +39,7 @@ const createProcess = (process, _cpu) => {
     pid.textContent = `(${process.pid})`
 
     const cpu = document.createElement("p")
-    cpu.textContent = `${((process.cpu / _cpu.total) * 100).toFixed(2)}%`
+    cpu.textContent = `${process.cpu_usage.toFixed(2)}%`
 
     const ram = document.createElement("p")
     ram.textContent = `${(process.ram / 1024).toFixed(2)}MB`
@@ -56,7 +56,7 @@ const createProcess = (process, _cpu) => {
 }
 
 const containers = document.querySelector(".containers")
-const createContainer = (container, _cpu) => {
+const createContainer = (container) => {
     const c = document.createElement("div")
     c.className = "container"
 
@@ -64,7 +64,7 @@ const createContainer = (container, _cpu) => {
     pid.textContent = `(${container.pid})`
 
     const cpu = document.createElement("p")
-    cpu.textContent = `${((container.cpu / _cpu.total) * 100).toFixed(2)}%`
+    cpu.textContent = `${container.cpu_usage.toFixed(2)}%`
 
     const ram = document.createElement("p")
     ram.textContent = `${(container.ram / 1024).toFixed(2)}MB`
@@ -133,12 +133,12 @@ const updateSystem = async () => {
 
     processes.innerHTML = ""
     for(let process of _processes) {
-        processes.append(createProcess(process, _cpu))
+        processes.append(createProcess(process))
     }
 
     containers.innerHTML = ""
     for(let container of _containers) {
-        containers.append(createContainer(container, _cpu))
+        containers.append(createContainer(container))
     }
 
     previousSnapshot = json

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "utils.h"
 #include "parse.h"
@@ -67,6 +68,56 @@ System getSystem(
     return system;
 }
 
+
+float parseProcessRAMUsage(Process process2, Process process1, Memory ram2, Memory ram1) {
+    if (ram2.total <= ram1.total) return 0.0f;
+    if (process2.cpu < process1.cpu) return 0.0f;
+
+    float usage = ((float)(process2.cpu - process1.cpu) / (float)(ram2.total - ram1.total))
+        * 100.0f;
+
+    if (usage > 100.0f) usage = 100.0f;
+    if (usage < 0.0f) usage = 0.0f;
+
+    return usage;
+}
+
+float parseProcessCPUUsage(Process process2, Process process1, Cpu cpu2, Cpu cpu1) {
+    if (cpu2.total <= cpu1.total) return 0.0f;
+    if (process2.cpu < process1.cpu) return 0.0f;
+
+    float usage = ((float)(process2.cpu - process1.cpu) / (float)(cpu2.total - cpu1.total)) * 100.0f;
+
+    if (usage > 100.0f) usage = 100.0f;
+    if (usage < 0.0f) usage = 0.0f;
+
+    return usage;
+}
+
+void sortProcessesByCpuUsage(System *system) {
+    for (uint16_t i = 1; i < system->processes_count; i++) {
+        Process key = system->processes[i];
+        uint16_t j = i - 1;
+        while (system->processes[j].cpu_usage < key.cpu_usage) {
+            system->processes[j + 1] = system->processes[j];
+            if(j == 0) break;
+            j--;
+        }
+        system->processes[j + 1] = key;
+    }
+
+    for (uint16_t i = 1; i < system->containers_count; i++) {
+        Container key = system->containers[i];
+        uint16_t j = i - 1;
+        while (system->containers[j].process.cpu_usage < key.process.cpu_usage) {
+            system->containers[j + 1] = system->containers[j];
+            if(j == 0) break;
+            j--;
+        }
+        system->containers[j + 1] = key;
+    }
+}
+
 Metrics getMetrics(System system2, System system1) {
     float cpuUsage = parseCpuUsage(system1.cpu, system2.cpu);
 
@@ -76,10 +127,55 @@ Metrics getMetrics(System system2, System system1) {
 
     float diskTotalFloat = (float)system1.disk.total / 1024.0f / 1024.0f / 1024.0f;
     float diskAvailableFloat = (float)system1.disk.available / 1024.0f / 1024.0f / 1024.0f;
-    float diskUsage = 100 - (diskAvailableFloat / diskTotalFloat) * 100; 
+    float diskUsage = 100 - (diskAvailableFloat / diskTotalFloat) * 100;
 
     NetworkAverage networkUsage = parseNetworkUsage(system1.network, system2.network);
     IoAverage ioUsage = parseIoUsage(system1.disk, system2.disk);
+
+    for (uint16_t i = 0; i < system1.processes_count; i++) {
+        Process *process = &system1.processes[i];
+        process->ram_usage = 0.0f;
+        if (process->pid == 0) continue;
+
+        // cpu_usage is already computed by getProcesses against its
+        // full pid table; only overwrite it when this process also
+        // existed in the previous top-N snapshot.
+        for (uint16_t j = 0; j < system2.processes_count; j++) {
+            if (system2.processes[j].pid != process->pid) continue;
+
+            process->cpu_usage = parseProcessCPUUsage(
+                *process,
+                system2.processes[j],
+                system1.cpu,
+                system2.cpu
+            );
+            process->ram_usage = parseProcessRAMUsage(
+                *process,
+                system2.processes[j],
+                system1.memory,
+                system2.memory
+            );
+            break;
+        }
+    }
+
+    for (uint16_t i = 0; i < system1.containers_count; i++) {
+        Process *process = &system1.containers[i].process;
+        process->cpu_usage = 0.0f;
+        if (process->pid == 0) continue;
+
+        for (uint16_t j = 0; j < system2.containers_count; j++) {
+            if (system2.containers[j].process.pid != process->pid) continue;
+
+            process->cpu_usage = parseProcessCPUUsage(
+                *process,
+                system2.containers[j].process,
+                system1.cpu,
+                system2.cpu
+            );
+            break;
+        }
+    }
 
     Metrics metrics = {
         .cpuUsage = cpuUsage,

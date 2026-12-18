@@ -525,7 +525,7 @@ void remote(CWArgs cwargs, CWInfo cwinfo) {
         printf("%s%sCherries Pulse (Hub)%s ────── %" PRIu16 " Nodes(s) ────── Refresh: %s%.0fs%s ──────\n",
             BOLD, RED, RESET,
             hub.current_node_count,
-            BOLD, (double)refresh, RESET);
+            BOLD, refresh, RESET);
         printf(" %-4s %-21s %-20s %-20s %-20s %-10s%s\n", " ", "Node", "Host", "CPU", "RAM", "Load", "Status");
         
         // bad habit of magic numbers, should probably fix that later
@@ -548,15 +548,15 @@ void remote(CWArgs cwargs, CWInfo cwinfo) {
             if(row->online) {
                 if(row->cpu >= 0.0f) {
                 printf("%s%s%s%2.1f%% %s%-10s",
-                    RESET, BOLD, getColor(row->cpu), (double)row->cpu, getBars(row->cpu), RESET);
+                    RESET, BOLD, getColor(row->cpu), row->cpu, getBars(row->cpu), RESET);
                 } else {
                     printf("%s%-20s%s ", DIM, "--", RESET);
                 }
 
                 printf("%s%s%s%2.1f%% %s%-10s ",
-                    RESET, BOLD, getColor(row->ram), (double)row->ram, getBars(row->ram), RESET);
+                    RESET, BOLD, getColor(row->ram), row->ram, getBars(row->ram), RESET);
 
-                printf("%8.2f  ", (double)row->load);
+                printf("%8.2f  ", row->load);
                 printf("%8s%sonline%s", BOLD, GREEN, RESET);
             } else {
                 printf("%s%-20s %-20s %-8s%s  ", DIM, "--", "--", "--", RESET);

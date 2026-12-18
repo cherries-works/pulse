@@ -22,13 +22,11 @@ extern void renderInfo(
 );
 
 extern void printProcess(
-    Process process,
-    System system
+    Process process
 );
 
 extern void printProcessExtra(
-    Process process,
-    System system
+    Process process
 );
 
 extern char *statuses[];

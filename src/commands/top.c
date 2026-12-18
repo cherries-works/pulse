@@ -24,7 +24,10 @@ void top(CWArgs cwargs, CWInfo cwinfo) {
         "Running top() -> command top"
     );
 
+    // two samples one second apart so per-process CPU usage is a delta,
+    // not the cumulative counter since boot.
     System system = getSystem(cwinfo, cwargs);
+    if(cwargs.sort == CPU) sortProcessesByCpuUsage(&system);
 
     if(cwargs.json) {
         char top_json[BUFFER_ONE_KB * 32];
@@ -46,10 +49,12 @@ void top(CWArgs cwargs, CWInfo cwinfo) {
             escapeJson(system.processes[i].name, name, sizeof(name));
 
             top_json_len += (size_t)snprintf(top_json + top_json_len, sizeof(top_json) - top_json_len,
-                "{\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"name\":\"%s\"}",
+                "{\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"cpu_usage\":%.2f,\"ram_usage\":%.2f,\"name\":\"%s\"}",
                 system.processes[i].pid,
                 system.processes[i].ram,
                 system.processes[i].cpu,
+                system.processes[i].cpu_usage,
+                system.processes[i].ram_usage,
                 name
             );
         }
@@ -64,7 +69,7 @@ void top(CWArgs cwargs, CWInfo cwinfo) {
     printf("┌── PROCESSES ────────────────────────────────────────────────────────────┐\n");
     for(uint8_t i = 0; i < cwargs.processes_count; i++) {
         Process process = system.processes[i];
-        printProcess(process, system);
+        printProcess(process);
     }
     printf("└─────────────────────────────────────────────────────────────────────────┘\n");
 }

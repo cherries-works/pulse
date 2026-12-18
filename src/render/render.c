@@ -89,17 +89,14 @@ void printTransferRow(
     );
 }
 
-void printProcess(
-    Process process,
-    System system
-) {
+void printProcess(Process process) {
     printf(
         "│ (%-6d) %-15s RAM %8.2f MB %18s CPU %5.2f%%  │\n",
         process.pid,
         process.name,
         ((float)process.ram) / 1024.0f,
         "",
-        ((float)process.cpu / (float)system.cpu.total) * 100
+        process.cpu_usage
     );
 }
 
@@ -112,10 +109,7 @@ char *runtimes[] = {
     "OTHER"
 };
 
-void printContainer(
-    Container container,
-    System system
-) {
+void printContainer(Container container) {
     printf(
         "│ (%-6d) [%-8s] [%-8s] %-15s RAM %8.2f MB %4s CPU %5.2f%%  │\n",
         container.process.pid,
@@ -123,9 +117,9 @@ void printContainer(
         runtimes[container.runtime],
 
         container.process.name,
-        ((float)container.process.ram) / 1024.0f,
+        container.process.ram_usage,
         "",
-        ((float)container.process.cpu / (float)system.cpu.total) * 100
+        container.process.cpu_usage
     );
 }
 
@@ -139,8 +133,7 @@ char *statuses[] = {
 };
 
 void printProcessExtra(
-    Process process,
-    System system
+    Process process
 ) {
     printf("   └────── Status %s\n", statuses[process.status]);
     printf("    └────── Parent PID %d\n", process.parent_pid);
@@ -226,7 +219,7 @@ void renderSnapshot(
         if(c != 0) {
             for(uint8_t i = 0; i < c; i++) {
                 Process process = system.processes[i];
-                printProcess(process, system);
+                printProcess(process);
             }
         }
         printf("└─────────────────────────────────────────────────────────────────────────┘\n");
@@ -239,7 +232,7 @@ void renderSnapshot(
         if(c != 0) {
             for(uint8_t i = 0; i < c; i++) {
                 Container container = system.containers[i];
-                printContainer(container, system);
+                printContainer(container);
             }
         }
         printf("└─────────────────────────────────────────────────────────────────────────────────┘\n");

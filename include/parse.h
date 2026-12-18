@@ -67,6 +67,9 @@ typedef struct {
     
     Status status;
 
+    float ram_usage;
+    float cpu_usage;
+
     char name[64];
 } Process;
 
@@ -171,6 +174,9 @@ extern uint16_t getContainers(CWInfo cwinfo, CWArgs cwargs, Container *container
 extern int getProcess(CWInfo cwinfo, Process *process, pid_t pid);
 
 extern float parseCpuUsage(Cpu snapshot2, Cpu snapshot1);
+extern float parseProcessCPUUsage(Process process2, Process process1, Cpu cpu2, Cpu cpu1);
+extern float parseProcessRAMUsage(Process process2, Process process1, Memory ram2, Memory ram1);
+extern void sortProcessesByCpuUsage(System *system);
 extern pid_t getPidByName(char *name);
 
 #endif

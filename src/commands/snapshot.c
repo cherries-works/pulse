@@ -15,10 +15,11 @@
 #include "args.h"
 
 void snapshot(CWArgs cwargs, CWInfo cwinfo) {
-    System system_snapshot = getSystem(cwinfo, cwargs);
-    sleep(1);
     System prev_system_snapshot = getSystem(cwinfo, cwargs);
-    Metrics metrics = getMetrics(system_snapshot, prev_system_snapshot);
+    sleep(1);
+    System system_snapshot = getSystem(cwinfo, cwargs);
+    Metrics metrics = getMetrics(prev_system_snapshot, system_snapshot);
+    if(cwargs.sort == CPU) sortProcessesByCpuUsage(&system_snapshot);
 
     if(cwargs.json) {
         char snapshot_json[BUFFER_ONE_KB * 32];
@@ -73,10 +74,12 @@ void snapshot(CWArgs cwargs, CWInfo cwinfo) {
             escapeJson(system_snapshot.processes[i].name, name, sizeof(name));
 
             snapshot_json_len += (size_t)snprintf(snapshot_json + snapshot_json_len, sizeof(snapshot_json) - snapshot_json_len,
-                "{\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"name\":\"%s\"}",
+                "{\"pid\":%d,\"ram\":%" PRIu64 ",\"cpu\":%" PRIu64 ",\"cpu_usage\":%.2f,\"ram_usage\":%.2f,\"name\":\"%s\"}",
                 system_snapshot.processes[i].pid,
                 system_snapshot.processes[i].ram,
                 system_snapshot.processes[i].cpu,
+                system_snapshot.processes[i].cpu_usage,
+                system_snapshot.processes[i].ram_usage,
                 name
             );
         }

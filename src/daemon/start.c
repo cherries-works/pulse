@@ -177,6 +177,7 @@ pid_t startDaemon(CWArgs cwargs, CWConfig cwconfig, CWInfo cwinfo) {
         System prev_system_snapshot = system_snapshot;
 
         Metrics metrics = getMetrics(prev_system_snapshot, system_snapshot);
+        if(cwargs.sort == CPU) sortProcessesByCpuUsage(&system_snapshot);
 
         shmp->metrics = metrics;
         shmp->system = system_snapshot;
@@ -222,6 +223,7 @@ pid_t startDaemon(CWArgs cwargs, CWConfig cwconfig, CWInfo cwinfo) {
             prev_system_snapshot = system_snapshot;
             system_snapshot = getSystem(cwinfo, cwargs);
             metrics = getMetrics(prev_system_snapshot, system_snapshot);
+            if(cwargs.sort == CPU) sortProcessesByCpuUsage(&system_snapshot);
 
             pthread_mutex_lock(&shmp->lock);
             shmp->metrics = metrics;

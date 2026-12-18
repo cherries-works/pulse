@@ -174,7 +174,7 @@ uint16_t getContainers(
             if(cwargs.sort == CPU) t = containers[i].process.cpu < proc_cpu;
 
             if(t) {
-                for(uint8_t j = 1; j > i; j--) {
+                for(size_t j = containers_size - 1; j > i; j--) {
                     containers[j] = containers[j - 1];
                 }
 
