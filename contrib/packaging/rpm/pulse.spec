@@ -24,10 +24,10 @@ Pulse is a lightweight Linux process and system monitoring tool.
 %autosetup
 
 %build
-%make_build
+%make_build VERSION="v%{version}" COMMIT="be4c7c8"
 
 %install
-%make_install destdir=%{buildroot} prefix=%{_prefix} -DPULSE_VERSION="v%{version}" -DPULSE_COMMIT="5379d08"
+%make_install destdir=%{buildroot} prefix=%{_prefix}
 
 %files
 %license LICENSE

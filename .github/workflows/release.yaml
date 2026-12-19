@@ -131,17 +131,17 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build RPM
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p ~/rpmbuild/SOURCES ~/rpmbuild/SPECS
+
+          cp contrib/packaging/rpm/pulse.spec ~/rpmbuild/SPECS/
+
+          VERSION="$(rpm --specfile ~/rpmbuild/SPECS/pulse.spec --qf '%{version}\n' | head -n1)"
 
           tar -czf ~/rpmbuild/SOURCES/pulse-${VERSION}.tar.gz \
             --exclude=.git \
             --transform="s,^,pulse-${VERSION}/," \
             .
-
-          cp contrib/packaging/rpm/pulse.spec ~/rpmbuild/SPECS/
 
           rpmbuild -bb \
             ~/rpmbuild/SPECS/pulse.spec
