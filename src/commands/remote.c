@@ -193,12 +193,14 @@ static void startRemotePulse(Node node, char *note, size_t note_size) {
     size_t command_size = BUFFER_ONE_KB / 2;
     char command[command_size];
     
-    // big command, but basically checking whether or not pulse exists
-    // exporting it into the variable pulse_bin (and/or setting the ~/.local/bin/pulse)
-    // to the session PATH.
-    // nohup-ing and executing pulse monitor ...
-    // into /dev/nul, and then sleeping for 2s (to wait till its done running)
-    // then curling the latest metrics.
+    // Runs, on the remote host, by resolving "pulse" via "command -v", 
+    // else try the literal path.
+    // $HOME/.local/bin/pulse (absolute path only -- PATH is never modified);
+    // require that path to be executable; start "pulse monitor --web
+    // --headless --port <port>" detached via nohup with stdin/stdout/stderr
+    // all on /dev/null; sleep 2s as a fixed guess that the web listener is
+    // up; then curl /api/metrics into /dev/null, so the response body is
+    // discarded and only curl's exit status survives.
     snprintf(
         command,
         command_size,

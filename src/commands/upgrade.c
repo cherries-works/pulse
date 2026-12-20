@@ -16,7 +16,7 @@ static size_t writeCB(char *data, size_t size, size_t nmemb, void *userp) {
     HttpBuf *out = userp;
     size_t total = size * nmemb;
 
-    if (total > sizeof(out->buffer) - 1 - out->used) return 0;  // full → abort
+    if (total > sizeof(out->buffer) - 1 - out->used) return 0;
     memcpy(out->buffer + out->used, data, total);
     out->used += total;
     out->buffer[out->used] = '\0';
